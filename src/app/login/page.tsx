@@ -41,6 +41,7 @@ export default function LoginPage() {
               <label className="text-sm font-medium text-[#a8a296]">Email</label>
               <input
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="seu@email.com"
@@ -53,6 +54,7 @@ export default function LoginPage() {
               <label className="text-sm font-medium text-[#a8a296]">Senha</label>
               <input
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
