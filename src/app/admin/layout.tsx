@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { SignOutButton } from '@/components/ui/SignOutButton'
 import { MobileAdminNav } from '@/components/ui/MobileAdminNav'
+import { AppPush } from '@/components/ui/AppPush'
 
 const NAV = [
   { href: '/admin', label: 'Dashboard', icon: '▦' },
@@ -39,6 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#09090a' }}>
+      <AppPush />
       {/* Mobile nav (header + drawer + bottom tabs) */}
       <MobileAdminNav
         logo={user.logo ?? null}

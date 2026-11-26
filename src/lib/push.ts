@@ -1,5 +1,6 @@
 import webPush from 'web-push'
 import { db } from './db'
+import { enviarApns, PREFIXO_APNS } from './apns'
 
 export interface PushPayload {
   title: string
@@ -23,8 +24,9 @@ function initVapid() {
   return true
 }
 
+// O app iOS (endpoint "apns:<token>") recebe pela Apple (lib/apns.ts); os
+// navegadores, por web push.
 export async function sendPushToUser(userId: string, payload: PushPayload) {
-  if (!initVapid()) return // VAPID keys not configured
   let subs: Array<{ id: string; endpoint: string; p256dh: string; auth: string }> = []
   try {
     subs = await db.$queryRaw`
@@ -36,14 +38,19 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
 
   if (!subs.length) return
 
+  const failed: string[] = []
+  const iphones = subs.filter(s => s.endpoint.startsWith(PREFIXO_APNS))
+  if (iphones.length) failed.push(...(await enviarApns(iphones, payload)))
+  subs = subs.filter(s => !s.endpoint.startsWith(PREFIXO_APNS))
+
+  if (!subs.length || !initVapid()) return apagar(failed)
+
   const notification = JSON.stringify({
     title: payload.title,
     body: payload.body,
     url: payload.url ?? '/admin',
     icon: payload.icon ?? '/icon-atlaz.png',
   })
-
-  const failed: string[] = []
 
   await Promise.allSettled(
     subs.map(async sub => {
@@ -59,6 +66,11 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
     })
   )
 
+  await apagar(failed)
+}
+
+/** Inscrições vencidas (410) e iPhones que apagaram o app saem da lista. */
+async function apagar(failed: string[]) {
   if (failed.length) {
     await db.$executeRaw`
       DELETE FROM "PushSubscription" WHERE id = ANY(${failed}::text[])
